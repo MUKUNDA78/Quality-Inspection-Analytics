@@ -1,7 +1,6 @@
 // Exporter & Excel (.xlsx / .csv) Bulk Processor for Quality Inspection App
 
 class QualityExporter {
-    // Export dataset to Excel (.xlsx) with exact 8 columns: Date, Part Number, Production Qty, Accepted Qty, Rework Qty, Reason for Rework, Rejection Qty, Reason for Rejection
     static exportToExcel(records, stageName = 'All_Stages', filename = null) {
         if (!records || !records.length) {
             alert(`No records available to export for ${stageName}.`);
@@ -10,7 +9,6 @@ class QualityExporter {
 
         const formattedFilename = filename || `Quality_Inspection_${stageName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`;
 
-        // Exact 8 columns
         const dataRows = records.map(r => ({
             'Entry ID': r.id || '',
             'Date': r.date || '',
@@ -33,7 +31,6 @@ class QualityExporter {
         }
     }
 
-    // Download blank Excel template containing exact 8 columns
     static downloadStageTemplateExcel(stageKey = 'inprocess') {
         const stageName = STAGES[stageKey] ? STAGES[stageKey].name : 'Inspection';
         const filename = `${stageName.replace(/\s+/g, '_')}_Excel_Template.xlsx`;
@@ -202,32 +199,42 @@ class QualityExporter {
                     .kpi-container { display: flex; gap: 15px; margin-bottom: 25px; }
                     .kpi-box { flex: 1; border: 1px solid #e2e8f0; padding: 12px; borderRadius: 8px; background: #f8fafc; }
                     .kpi-title { font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; }
-                    .kpi-value { font-size: 20px; font-weight: bold; margin-top: 5px; color: #2563eb; }
+                    .kpi-value { font-size: 18px; font-weight: bold; margin-top: 5px; color: #2563eb; }
+                    .kpi-sub { font-size: 11px; color: #64748b; margin-top: 3px; }
                     table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
                     th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
                     th { background-color: #f1f5f9; font-weight: bold; }
                 </style>
             </head>
             <body>
-                <h1>${stageName} Inspection Report</h1>
-                <div class="subtitle">Generated on: ${now} | Inspection Summary</div>
+                <h1>${stageName} Inspection Quality Report</h1>
+                <div class="subtitle">Generated on: ${now} | Summary (% & PPM Performance)</div>
                 
                 <div class="kpi-container">
                     <div class="kpi-box">
                         <div class="kpi-title">Production Qty</div>
                         <div class="kpi-value">${summaryMetrics.totalProductionQty.toLocaleString()} Pcs</div>
+                        <div class="kpi-sub">Total Inspected Output</div>
                     </div>
                     <div class="kpi-box">
                         <div class="kpi-title">Accepted Qty</div>
-                        <div class="kpi-value">${summaryMetrics.totalAcceptedQty.toLocaleString()} Pcs (${summaryMetrics.firstPassYield}%)</div>
+                        <div class="kpi-value">${summaryMetrics.totalAcceptedQty.toLocaleString()} Pcs</div>
+                        <div class="kpi-sub">${summaryMetrics.firstPassYield}% First Pass Yield</div>
                     </div>
                     <div class="kpi-box">
-                        <div class="kpi-title">Rejection Qty</div>
-                        <div class="kpi-value">${summaryMetrics.totalRejectionQty.toLocaleString()} Pcs (${summaryMetrics.overallRejectionRate}%)</div>
+                        <div class="kpi-title">Rejection Qty & PPM</div>
+                        <div class="kpi-value">${summaryMetrics.totalRejectionQty.toLocaleString()} Pcs</div>
+                        <div class="kpi-sub">${summaryMetrics.overallRejectionRate}% | ${summaryMetrics.rejectionPPM.toLocaleString()} PPM</div>
                     </div>
                     <div class="kpi-box">
-                        <div class="kpi-title">Rework Qty</div>
-                        <div class="kpi-value">${summaryMetrics.totalReworkQty.toLocaleString()} Pcs (${summaryMetrics.overallReworkRate}%)</div>
+                        <div class="kpi-title">Rework Qty & PPM</div>
+                        <div class="kpi-value">${summaryMetrics.totalReworkQty.toLocaleString()} Pcs</div>
+                        <div class="kpi-sub">${summaryMetrics.overallReworkRate}% | ${summaryMetrics.reworkPPM.toLocaleString()} PPM</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-title">Total NC PPM</div>
+                        <div class="kpi-value">${summaryMetrics.totalNCPPM.toLocaleString()} PPM</div>
+                        <div class="kpi-sub">Rejection + Rework PPM</div>
                     </div>
                 </div>
 

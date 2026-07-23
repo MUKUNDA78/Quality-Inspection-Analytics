@@ -1,4 +1,4 @@
-// Main Application Controller (Strict Timestamp Date Range Filtering)
+// Main Application Controller (PPM & % Metrics Enabled)
 
 document.addEventListener('DOMContentLoaded', () => {
     let currentStage = 'all';
@@ -86,10 +86,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function updateStageWindowHeader() {
+    function updateStageWindowHeader(metrics = null) {
+        let statsText = '';
+        if (metrics && metrics.totalProductionQty > 0) {
+            statsText = ` • Rejection: ${metrics.overallRejectionRate}% (${metrics.rejectionPPM.toLocaleString()} PPM) | Rework: ${metrics.overallReworkRate}% (${metrics.reworkPPM.toLocaleString()} PPM) | Yield: ${metrics.firstPassYield}%`;
+        }
+
         if (currentStage === 'all') {
             activeStageTitle.innerHTML = `<i class="fa-solid fa-layer-group text-blue"></i> All Stages Quality Window`;
-            activeStageSubtitle.textContent = `Viewing complete quality inspection dataset across all manufacturing & supplier stages.`;
+            activeStageSubtitle.textContent = `Viewing complete quality inspection dataset across all manufacturing & supplier stages.${statsText}`;
             btnStageUploadExcel.innerHTML = `<i class="fa-solid fa-file-excel"></i> Upload All Stages Excel Sheet`;
             btnStageDownloadExcel.innerHTML = `<i class="fa-solid fa-file-export"></i> Download All Stages Excel Sheet`;
             btnStageManualEntry.innerHTML = `<i class="fa-solid fa-pen-to-square"></i> + Manual Entry`;
@@ -107,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sIcon = stageInfo ? stageInfo.icon : 'fa-cogs';
 
             activeStageTitle.innerHTML = `<i class="fa-solid ${sIcon}" style="color: ${sColor};"></i> ${sName} Window`;
-            activeStageSubtitle.textContent = `Dedicated inspection analytics, Excel sheet upload/export, and manual entry for ${sName}.`;
+            activeStageSubtitle.textContent = `Dedicated inspection analytics, Excel sheet upload/export, and manual entry for ${sName}.${statsText}`;
 
             btnStageUploadExcel.innerHTML = `<i class="fa-solid fa-file-excel"></i> Upload ${sName} Excel Sheet`;
             btnStageDownloadExcel.innerHTML = `<i class="fa-solid fa-file-export"></i> Download ${sName} Excel Sheet`;
@@ -122,7 +127,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Helper to safely parse dates to midnight timestamp
     function parseToTime(dateStr, isEndOfDay = false) {
         if (!dateStr) return null;
         try {
@@ -147,12 +151,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function getFilteredRecords() {
         let records = dataStore.getAllRecords();
 
-        // 1. Stage Window Filter
         if (currentStage !== 'all') {
             records = records.filter(r => r.stage === currentStage);
         }
 
-        // 2. From Date Filter
         const fromTime = parseToTime(currentFromDate, false);
         if (fromTime) {
             records = records.filter(r => {
@@ -161,7 +163,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // 3. To Date Filter
         const toTime = parseToTime(currentToDate, true);
         if (toTime) {
             records = records.filter(r => {
@@ -170,7 +171,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // 4. Text Search Filter
         if (currentSearch.trim() !== '') {
             const query = currentSearch.toLowerCase();
             records = records.filter(r =>
@@ -188,14 +188,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const filteredRecords = getFilteredRecords();
         const metrics = dataStore.getSummaryMetrics(filteredRecords);
 
-        // Update KPIs
+        // Update Stage Window Header Subtitle with active metrics
+        updateStageWindowHeader(metrics);
+
+        // Update KPIs with both % and PPM
         document.getElementById('kpiProductionQty').textContent = metrics.totalProductionQty.toLocaleString();
+        
         document.getElementById('kpiAcceptedQty').textContent = metrics.totalAcceptedQty.toLocaleString();
         document.getElementById('kpiYieldRate').textContent = `${metrics.firstPassYield}% First Pass Yield`;
+
         document.getElementById('kpiRejectionQty').textContent = metrics.totalRejectionQty.toLocaleString();
-        document.getElementById('kpiRejectionRate').textContent = `${metrics.overallRejectionRate}% Rejection Rate`;
+        document.getElementById('kpiRejectionMetrics').textContent = `${metrics.overallRejectionRate}% | ${metrics.rejectionPPM.toLocaleString()} PPM`;
+
         document.getElementById('kpiReworkQty').textContent = metrics.totalReworkQty.toLocaleString();
-        document.getElementById('kpiReworkRate').textContent = `${metrics.overallReworkRate}% Rework Rate`;
+        document.getElementById('kpiReworkMetrics').textContent = `${metrics.overallReworkRate}% | ${metrics.reworkPPM.toLocaleString()} PPM`;
+
+        document.getElementById('kpiTotalNCPPM').textContent = `${metrics.totalNCPPM.toLocaleString()} PPM`;
+        document.getElementById('kpiTotalNCMetrics').textContent = `${metrics.totalNCQty.toLocaleString()} Non-Conforming Pcs (${((metrics.totalNCQty / (metrics.totalProductionQty || 1)) * 100).toFixed(2)}%)`;
 
         // Render Charts & Table
         chartManager.renderAllCharts(filteredRecords);
@@ -282,7 +291,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.querySelectorAll('.stage-tab').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');
                 currentStage = tab.getAttribute('data-stage');
-                updateStageWindowHeader();
                 renderDashboard();
             });
         });
@@ -308,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderDashboard();
         });
 
-        // Date Inputs change & input events
+        // Date Inputs
         filterFromDate.addEventListener('change', (e) => {
             currentFromDate = e.target.value;
             renderDashboard();
@@ -349,7 +357,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (allTab) allTab.classList.add('active');
             currentStage = 'all';
 
-            updateStageWindowHeader();
             renderDashboard();
         });
 

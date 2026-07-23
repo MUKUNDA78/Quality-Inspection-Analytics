@@ -77,7 +77,7 @@
         <!-- Dedicated Stage Action Bar for Active Window -->
         <section class="stage-action-bar" id="stageActionBar">
             <div class="stage-window-info">
-                <h2 id="activeStageTitle"><i class="fa-solid fa-layer-group text-blue"></i> All Stages Inspection Window</h2>
+                <h2 id="activeStageTitle"><i class="fa-solid fa-layer-group text-blue"></i> All Stages Quality Window</h2>
                 <p id="activeStageSubtitle">Viewing complete quality inspection dataset across all manufacturing & supplier stages.</p>
             </div>
             <div class="stage-window-actions">
@@ -112,7 +112,6 @@
                         <i class="fa-solid fa-filter"></i> Apply Date Filter
                     </button>
                 </div>
-
             </div>
 
             <div class="filter-group">
@@ -125,13 +124,13 @@
             </div>
         </section>
 
-        <!-- KPI Grid -->
+        <!-- KPI Grid with % and PPM for Each Stage Window -->
         <section class="kpi-grid">
             <div class="kpi-card blue">
                 <div class="kpi-info">
                     <span class="kpi-title">Total Production Qty</span>
                     <span class="kpi-value" id="kpiProductionQty">0</span>
-                    <span class="kpi-subtext">Total Output Produced</span>
+                    <span class="kpi-subtext">Inspected Output</span>
                 </div>
                 <div class="kpi-icon blue">
                     <i class="fa-solid fa-boxes-stacked"></i>
@@ -151,9 +150,9 @@
 
             <div class="kpi-card red">
                 <div class="kpi-info">
-                    <span class="kpi-title">Rejection Qty</span>
+                    <span class="kpi-title">Rejection Qty & PPM</span>
                     <span class="kpi-value" id="kpiRejectionQty">0</span>
-                    <span class="kpi-subtext" id="kpiRejectionRate">0.00% Rejection Rate</span>
+                    <span class="kpi-subtext" id="kpiRejectionMetrics">0.00% | 0 PPM</span>
                 </div>
                 <div class="kpi-icon red">
                     <i class="fa-solid fa-trash-can"></i>
@@ -162,12 +161,23 @@
 
             <div class="kpi-card amber">
                 <div class="kpi-info">
-                    <span class="kpi-title">Rework Qty</span>
+                    <span class="kpi-title">Rework Qty & PPM</span>
                     <span class="kpi-value" id="kpiReworkQty">0</span>
-                    <span class="kpi-subtext" id="kpiReworkRate">0.00% Rework Rate</span>
+                    <span class="kpi-subtext" id="kpiReworkMetrics">0.00% | 0 PPM</span>
                 </div>
                 <div class="kpi-icon amber">
                     <i class="fa-solid fa-wrench"></i>
+                </div>
+            </div>
+
+            <div class="kpi-card purple">
+                <div class="kpi-info">
+                    <span class="kpi-title">Total Non-Conformance PPM</span>
+                    <span class="kpi-value" id="kpiTotalNCPPM">0 PPM</span>
+                    <span class="kpi-subtext" id="kpiTotalNCMetrics">Rejection + Rework PPM</span>
+                </div>
+                <div class="kpi-icon purple">
+                    <i class="fa-solid fa-gauge-high"></i>
                 </div>
             </div>
         </section>

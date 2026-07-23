@@ -1,4 +1,4 @@
-// Data persistence helper (Clean Empty Dataset for User Entry)
+// Data persistence helper (Clean Empty Dataset for User Entry with PPM Calculations)
 
 const STORAGE_KEY = 'quality_inspection_records_v3';
 
@@ -104,6 +104,7 @@ class QualityDataStore {
             totalReworkQty += Number(r.reworkQty || 0);
         });
 
+        // Percentage calculations
         const overallRejectionRate = totalProductionQty > 0 
             ? ((totalRejectionQty / totalProductionQty) * 100).toFixed(2) 
             : '0.00';
@@ -116,6 +117,20 @@ class QualityDataStore {
             ? ((totalAcceptedQty / totalProductionQty) * 100).toFixed(2) 
             : '0.00';
 
+        // PPM (Parts Per Million) calculations
+        const rejectionPPM = totalProductionQty > 0 
+            ? Math.round((totalRejectionQty / totalProductionQty) * 1000000) 
+            : 0;
+
+        const reworkPPM = totalProductionQty > 0 
+            ? Math.round((totalReworkQty / totalProductionQty) * 1000000) 
+            : 0;
+
+        const totalNCQty = totalRejectionQty + totalReworkQty;
+        const totalNCPPM = totalProductionQty > 0 
+            ? Math.round((totalNCQty / totalProductionQty) * 1000000) 
+            : 0;
+
         return {
             totalProductionQty,
             totalAcceptedQty,
@@ -124,6 +139,10 @@ class QualityDataStore {
             overallRejectionRate,
             overallReworkRate,
             firstPassYield,
+            rejectionPPM,
+            reworkPPM,
+            totalNCQty,
+            totalNCPPM,
             totalRecords: records.length
         };
     }

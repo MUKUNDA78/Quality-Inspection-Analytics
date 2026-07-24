@@ -124,20 +124,20 @@
             </div>
         </section>
 
-        <!-- KPI Grid with % and PPM for Each Stage Window -->
+        <!-- Dynamic KPI Grid (% and PPM) -->
         <section class="kpi-grid">
-            <div class="kpi-card blue">
+            <div class="kpi-card blue" id="cardProdQty">
                 <div class="kpi-info">
-                    <span class="kpi-title">Total Production Qty</span>
+                    <span class="kpi-title" id="titleProdQty">Total Production Qty</span>
                     <span class="kpi-value" id="kpiProductionQty">0</span>
-                    <span class="kpi-subtext">Inspected Output</span>
+                    <span class="kpi-subtext" id="subtextProdQty">Inspected Output</span>
                 </div>
                 <div class="kpi-icon blue">
                     <i class="fa-solid fa-boxes-stacked"></i>
                 </div>
             </div>
 
-            <div class="kpi-card green">
+            <div class="kpi-card green" id="cardAcceptedQty">
                 <div class="kpi-info">
                     <span class="kpi-title">Accepted Qty & Yield</span>
                     <span class="kpi-value" id="kpiAcceptedQty">0</span>
@@ -148,35 +148,38 @@
                 </div>
             </div>
 
-            <div class="kpi-card red">
+            <!-- Card 3: Rejection Card (or High Hardness Rework in HT) -->
+            <div class="kpi-card red" id="cardRejection">
                 <div class="kpi-info">
-                    <span class="kpi-title">Rejection Qty & PPM</span>
+                    <span class="kpi-title" id="titleRejection">Rejection Qty & PPM</span>
                     <span class="kpi-value" id="kpiRejectionQty">0</span>
                     <span class="kpi-subtext" id="kpiRejectionMetrics">0.00% | 0 PPM</span>
                 </div>
-                <div class="kpi-icon red">
+                <div class="kpi-icon red" id="iconRejection">
                     <i class="fa-solid fa-trash-can"></i>
                 </div>
             </div>
 
-            <div class="kpi-card amber">
+            <!-- Card 4: Rework Card (or Low Hardness Rework in HT) -->
+            <div class="kpi-card amber" id="cardRework">
                 <div class="kpi-info">
-                    <span class="kpi-title">Rework Qty & PPM</span>
+                    <span class="kpi-title" id="titleRework">Rework Qty & PPM</span>
                     <span class="kpi-value" id="kpiReworkQty">0</span>
                     <span class="kpi-subtext" id="kpiReworkMetrics">0.00% | 0 PPM</span>
                 </div>
-                <div class="kpi-icon amber">
+                <div class="kpi-icon amber" id="iconRework">
                     <i class="fa-solid fa-wrench"></i>
                 </div>
             </div>
 
-            <div class="kpi-card purple">
+            <!-- Card 5: Total NC PPM (or Total HT Rework PPM in HT) -->
+            <div class="kpi-card purple" id="cardTotalNC">
                 <div class="kpi-info">
-                    <span class="kpi-title">Total Non-Conformance PPM</span>
+                    <span class="kpi-title" id="titleTotalNC">Total Non-Conformance PPM</span>
                     <span class="kpi-value" id="kpiTotalNCPPM">0 PPM</span>
                     <span class="kpi-subtext" id="kpiTotalNCMetrics">Rejection + Rework PPM</span>
                 </div>
-                <div class="kpi-icon purple">
+                <div class="kpi-icon purple" id="iconTotalNC">
                     <i class="fa-solid fa-gauge-high"></i>
                 </div>
             </div>
@@ -269,7 +272,7 @@
 
     </main>
 
-    <!-- Modal: Add / Edit Record (Manual Entry with Heat Treatment Fields support) -->
+    <!-- Modal: Add / Edit Record -->
     <div class="modal-backdrop" id="recordModal">
         <div class="modal-card">
             <div class="modal-header">

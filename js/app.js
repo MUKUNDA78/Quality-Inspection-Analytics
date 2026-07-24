@@ -1,4 +1,4 @@
-// Main Application Controller (Dynamic Heat Treatment Table Columns)
+// Main Application Controller (Dynamic Heat Treatment KPI Cards & Table Columns)
 
 document.addEventListener('DOMContentLoaded', () => {
     let currentStage = 'all';
@@ -23,6 +23,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnStageUploadExcel = document.getElementById('btnStageUploadExcel');
     const btnStageDownloadExcel = document.getElementById('btnStageDownloadExcel');
     const btnStageManualEntry = document.getElementById('btnStageManualEntry');
+
+    // KPI Card Elements
+    const titleRejection = document.getElementById('titleRejection');
+    const kpiRejectionQty = document.getElementById('kpiRejectionQty');
+    const kpiRejectionMetrics = document.getElementById('kpiRejectionMetrics');
+
+    const titleRework = document.getElementById('titleRework');
+    const kpiReworkQty = document.getElementById('kpiReworkQty');
+    const kpiReworkMetrics = document.getElementById('kpiReworkMetrics');
+
+    const titleTotalNC = document.getElementById('titleTotalNC');
+    const kpiTotalNCPPM = document.getElementById('kpiTotalNCPPM');
+    const kpiTotalNCMetrics = document.getElementById('kpiTotalNCMetrics');
 
     // Chart Card Elements
     const paretoCard = document.getElementById('paretoCard');
@@ -107,7 +120,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateStageWindowHeader(metrics = null) {
         let statsText = '';
         if (metrics && metrics.totalProductionQty > 0) {
-            statsText = ` • Rejection: ${metrics.overallRejectionRate}% (${metrics.rejectionPPM.toLocaleString()} PPM) | Rework: ${metrics.overallReworkRate}% (${metrics.reworkPPM.toLocaleString()} PPM) | Yield: ${metrics.firstPassYield}%`;
+            if (currentStage === 'heat_treatment') {
+                statsText = ` • Total Rework: ${metrics.overallReworkRate}% (${metrics.reworkPPM.toLocaleString()} PPM) | First Pass Yield: ${metrics.firstPassYield}%`;
+            } else {
+                statsText = ` • Rejection: ${metrics.overallRejectionRate}% (${metrics.rejectionPPM.toLocaleString()} PPM) | Rework: ${metrics.overallReworkRate}% (${metrics.reworkPPM.toLocaleString()} PPM) | Yield: ${metrics.firstPassYield}%`;
+            }
         }
 
         if (currentStage === 'all') {
@@ -219,19 +236,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
         updateStageWindowHeader(metrics);
 
-        // Update KPIs
+        // Update Standard KPIs
         document.getElementById('kpiProductionQty').textContent = metrics.totalProductionQty.toLocaleString();
         document.getElementById('kpiAcceptedQty').textContent = metrics.totalAcceptedQty.toLocaleString();
         document.getElementById('kpiYieldRate').textContent = `${metrics.firstPassYield}% First Pass Yield`;
 
-        document.getElementById('kpiRejectionQty').textContent = metrics.totalRejectionQty.toLocaleString();
-        document.getElementById('kpiRejectionMetrics').textContent = `${metrics.overallRejectionRate}% | ${metrics.rejectionPPM.toLocaleString()} PPM`;
+        if (currentStage === 'heat_treatment') {
+            // Heat Treatment Mode: Rejection Card replaced with High Hardness Rework; Rework Card replaced with Low Hardness Rework!
+            let totalHH = 0;
+            let totalLH = 0;
+            filteredRecords.forEach(r => {
+                totalHH += Number(r.highHardnessQty) || 0;
+                totalLH += Number(r.lowHardnessQty) || 0;
+            });
 
-        document.getElementById('kpiReworkQty').textContent = metrics.totalReworkQty.toLocaleString();
-        document.getElementById('kpiReworkMetrics').textContent = `${metrics.overallReworkRate}% | ${metrics.reworkPPM.toLocaleString()} PPM`;
+            const prod = metrics.totalProductionQty || 1;
+            const hhRate = ((totalHH / prod) * 100).toFixed(2);
+            const hhPPM = Math.round((totalHH / prod) * 1000000);
 
-        document.getElementById('kpiTotalNCPPM').textContent = `${metrics.totalNCPPM.toLocaleString()} PPM`;
-        document.getElementById('kpiTotalNCMetrics').textContent = `${metrics.totalNCQty.toLocaleString()} Non-Conforming Pcs (${((metrics.totalNCQty / (metrics.totalProductionQty || 1)) * 100).toFixed(2)}%)`;
+            const lhRate = ((totalLH / prod) * 100).toFixed(2);
+            const lhPPM = Math.round((totalLH / prod) * 1000000);
+
+            titleRejection.textContent = 'High Hardness Rework';
+            kpiRejectionQty.textContent = totalHH.toLocaleString();
+            kpiRejectionMetrics.textContent = `${hhRate}% | ${hhPPM.toLocaleString()} PPM`;
+
+            titleRework.textContent = 'Low Hardness Rework';
+            kpiReworkQty.textContent = totalLH.toLocaleString();
+            kpiReworkMetrics.textContent = `${lhRate}% | ${lhPPM.toLocaleString()} PPM`;
+
+            titleTotalNC.textContent = 'Total HT Rework PPM';
+            kpiTotalNCPPM.textContent = `${metrics.reworkPPM.toLocaleString()} PPM`;
+            kpiTotalNCMetrics.textContent = `${metrics.totalReworkQty.toLocaleString()} Total Rework Pcs (${metrics.overallReworkRate}%)`;
+        } else {
+            // Standard Inspection Mode: Restore Rejection & Rework Cards
+            titleRejection.textContent = 'Rejection Qty & PPM';
+            kpiRejectionQty.textContent = metrics.totalRejectionQty.toLocaleString();
+            kpiRejectionMetrics.textContent = `${metrics.overallRejectionRate}% | ${metrics.rejectionPPM.toLocaleString()} PPM`;
+
+            titleRework.textContent = 'Rework Qty & PPM';
+            kpiReworkQty.textContent = metrics.totalReworkQty.toLocaleString();
+            kpiReworkMetrics.textContent = `${metrics.overallReworkRate}% | ${metrics.reworkPPM.toLocaleString()} PPM`;
+
+            titleTotalNC.textContent = 'Total Non-Conformance PPM';
+            kpiTotalNCPPM.textContent = `${metrics.totalNCPPM.toLocaleString()} PPM`;
+            kpiTotalNCMetrics.textContent = `${metrics.totalNCQty.toLocaleString()} Non-Conforming Pcs (${((metrics.totalNCQty / (metrics.totalProductionQty || 1)) * 100).toFixed(2)}%)`;
+        }
 
         // Render Charts & Table
         chartManager.renderAllCharts(filteredRecords);
@@ -244,7 +294,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const isHTWindow = currentStage === 'heat_treatment';
 
-        // Update Table Headers dynamically based on Heat Treatment tab
         if (isHTWindow) {
             tableHeaderRow.innerHTML = `
                 <th>ID & Date</th>
@@ -283,10 +332,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         records.forEach(r => {
             const tr = document.createElement('tr');
-            const isRecordHT = r.stage === 'heat_treatment';
 
             if (isHTWindow) {
-                // Dedicated Heat Treatment table row (No Rejection column!)
                 const hhQty = Number(r.highHardnessQty) || 0;
                 const lhQty = Number(r.lowHardnessQty) || 0;
                 const totalRew = Number(r.reworkQty) || (hhQty + lhQty);
@@ -329,7 +376,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                 `;
             } else {
-                // General table row
                 const reworkInfo = Number(r.reworkQty) > 0 
                     ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.reworkReason || 'Rework'}</small>`
                     : `<span style="color: var(--text-muted);">0</span>`;

@@ -1,4 +1,4 @@
-// Main Application Controller (Heat Treatment Custom Excel & Form Enabled)
+// Main Application Controller (Heat Treatment Dual-Rework Classification)
 
 document.addEventListener('DOMContentLoaded', () => {
     let currentStage = 'all';
@@ -48,14 +48,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const formHeatCodeGroup = document.getElementById('formHeatCodeGroup');
     const formProductionQty = document.getElementById('formProductionQty');
     const formAcceptedQty = document.getElementById('formAcceptedQty');
-    const formReworkQty = document.getElementById('formReworkQty');
-    const formReworkReason = document.getElementById('formReworkReason');
+
+    const formHighHardnessGroup = document.getElementById('formHighHardnessGroup');
+    const formHighHardnessQty = document.getElementById('formHighHardnessQty');
+
+    const formLowHardnessGroup = document.getElementById('formLowHardnessGroup');
+    const formLowHardnessQty = document.getElementById('formLowHardnessQty');
+
+    const formStdRejectionGroup = document.getElementById('formStdRejectionGroup');
     const formRejectionQty = document.getElementById('formRejectionQty');
+    const formRejectionReasonGroup = document.getElementById('formRejectionReasonGroup');
     const formRejectionReason = document.getElementById('formRejectionReason');
 
+    const formStdReworkGroup = document.getElementById('formStdReworkGroup');
+    const formReworkQty = document.getElementById('formReworkQty');
+    const formReworkReasonGroup = document.getElementById('formReworkReasonGroup');
+    const formReworkReason = document.getElementById('formReworkReason');
+
     const lblProductionQty = document.getElementById('lblProductionQty');
-    const lblRejectionQty = document.getElementById('lblRejectionQty');
-    const lblReworkQty = document.getElementById('lblReworkQty');
 
     // Upload Modal Elements
     const uploadModal = document.getElementById('uploadModal');
@@ -248,15 +258,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const isHT = r.stage === 'heat_treatment';
 
-            const reworkLabel = isHT ? 'Low Hardness' : (r.reworkReason || 'None');
-            const rejectionLabel = isHT ? 'High Hardness' : (r.rejectionReason || 'None');
-
             const reworkInfo = Number(r.reworkQty) > 0 
-                ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${reworkLabel}</small>`
+                ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.reworkReason || 'Rework'}</small>`
                 : `<span style="color: var(--text-muted);">0</span>`;
 
             const rejectionInfo = Number(r.rejectionQty) > 0 
-                ? `<strong style="color: var(--accent-red);">${r.rejectionQty} Pcs</strong><br><small style="color: var(--text-secondary);">${rejectionLabel}</small>`
+                ? `<strong style="color: var(--accent-red);">${r.rejectionQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.rejectionReason || 'Rejection'}</small>`
                 : `<span style="color: var(--text-muted);">0</span>`;
 
             const heatCodeTag = r.heatCode ? `<br><small style="color: var(--accent-purple); font-weight: 600;">Code: ${r.heatCode}</small>` : '';
@@ -450,14 +457,25 @@ document.addEventListener('DOMContentLoaded', () => {
         // Auto calculate accepted Qty on form inputs
         const calculateAccepted = () => {
             const prod = Number(formProductionQty.value) || 0;
-            const rew = Number(formReworkQty.value) || 0;
-            const rej = Number(formRejectionQty.value) || 0;
+            const targetStageKey = currentStage === 'all' ? 'inprocess' : currentStage;
+            const isHT = targetStageKey === 'heat_treatment';
+
             if (prod > 0) {
-                formAcceptedQty.value = Math.max(0, prod - rew - rej);
+                if (isHT) {
+                    const hh = Number(formHighHardnessQty.value) || 0;
+                    const lh = Number(formLowHardnessQty.value) || 0;
+                    formAcceptedQty.value = Math.max(0, prod - hh - lh);
+                } else {
+                    const rew = Number(formReworkQty.value) || 0;
+                    const rej = Number(formRejectionQty.value) || 0;
+                    formAcceptedQty.value = Math.max(0, prod - rew - rej);
+                }
             }
         };
 
         formProductionQty.addEventListener('input', calculateAccepted);
+        formHighHardnessQty.addEventListener('input', calculateAccepted);
+        formLowHardnessQty.addEventListener('input', calculateAccepted);
         formReworkQty.addEventListener('input', calculateAccepted);
         formRejectionQty.addEventListener('input', calculateAccepted);
 
@@ -469,19 +487,47 @@ document.addEventListener('DOMContentLoaded', () => {
             const targetStageKey = currentStage === 'all' ? 'inprocess' : currentStage;
             const isHT = targetStageKey === 'heat_treatment';
 
-            const recordData = {
-                date: formDate.value || new Date().toISOString().split('T')[0],
-                stage: targetStageKey,
-                stageLabel: STAGES[targetStageKey] ? STAGES[targetStageKey].name : targetStageKey,
-                partNo: formPartNo.value,
-                heatCode: formHeatCode.value || 'HT-01',
-                productionQty: Number(formProductionQty.value) || 0,
-                acceptedQty: Number(formAcceptedQty.value) || 0,
-                reworkQty: Number(formReworkQty.value) || 0,
-                reworkReason: isHT ? 'Low Hardness' : (formReworkReason.value || 'None'),
-                rejectionQty: Number(formRejectionQty.value) || 0,
-                rejectionReason: isHT ? 'High Hardness' : (formRejectionReason.value || 'None')
-            };
+            let recordData = {};
+
+            if (isHT) {
+                const highHardness = Number(formHighHardnessQty.value) || 0;
+                const lowHardness = Number(formLowHardnessQty.value) || 0;
+                const totalRework = highHardness + lowHardness;
+
+                const reworkReasonsList = [];
+                if (highHardness > 0) reworkReasonsList.push(`High Hardness: ${highHardness} Pcs`);
+                if (lowHardness > 0) reworkReasonsList.push(`Low Hardness: ${lowHardness} Pcs`);
+                const combinedReworkReason = reworkReasonsList.length > 0 ? reworkReasonsList.join(', ') : 'None';
+
+                recordData = {
+                    date: formDate.value || new Date().toISOString().split('T')[0],
+                    stage: 'heat_treatment',
+                    stageLabel: 'Heat Treatment',
+                    partNo: formPartNo.value,
+                    heatCode: formHeatCode.value || 'HT-01',
+                    productionQty: Number(formProductionQty.value) || 0,
+                    acceptedQty: Number(formAcceptedQty.value) || 0,
+                    highHardnessQty: highHardness,
+                    lowHardnessQty: lowHardness,
+                    reworkQty: totalRework,
+                    reworkReason: combinedReworkReason,
+                    rejectionQty: 0,
+                    rejectionReason: 'None'
+                };
+            } else {
+                recordData = {
+                    date: formDate.value || new Date().toISOString().split('T')[0],
+                    stage: targetStageKey,
+                    stageLabel: STAGES[targetStageKey] ? STAGES[targetStageKey].name : targetStageKey,
+                    partNo: formPartNo.value,
+                    productionQty: Number(formProductionQty.value) || 0,
+                    acceptedQty: Number(formAcceptedQty.value) || 0,
+                    reworkQty: Number(formReworkQty.value) || 0,
+                    reworkReason: formReworkReason.value || 'None',
+                    rejectionQty: Number(formRejectionQty.value) || 0,
+                    rejectionReason: formRejectionReason.value || 'None'
+                };
+            }
 
             if (isEdit) {
                 dataStore.updateRecord(formRecordId.value, recordData);
@@ -503,17 +549,28 @@ document.addEventListener('DOMContentLoaded', () => {
         formRecordId.value = '';
         formDate.value = new Date().toISOString().split('T')[0];
 
-        // Adapt form labels for Heat Treatment window
         if (sKey === 'heat_treatment') {
             formHeatCodeGroup.style.display = 'flex';
+            formHighHardnessGroup.style.display = 'flex';
+            formLowHardnessGroup.style.display = 'flex';
+
+            formStdRejectionGroup.style.display = 'none';
+            formStdReworkGroup.style.display = 'none';
+            formRejectionReasonGroup.style.display = 'none';
+            formReworkReasonGroup.style.display = 'none';
+
             lblProductionQty.textContent = 'Total Checked Qty *';
-            lblRejectionQty.textContent = 'High Hardness Qty';
-            lblReworkQty.textContent = 'Low Hardness Qty';
         } else {
             formHeatCodeGroup.style.display = 'none';
+            formHighHardnessGroup.style.display = 'none';
+            formLowHardnessGroup.style.display = 'none';
+
+            formStdRejectionGroup.style.display = 'flex';
+            formStdReworkGroup.style.display = 'flex';
+            formRejectionReasonGroup.style.display = 'flex';
+            formReworkReasonGroup.style.display = 'flex';
+
             lblProductionQty.textContent = 'Production Qty *';
-            lblRejectionQty.textContent = 'Rejection Qty';
-            lblReworkQty.textContent = 'Rework Qty';
         }
 
         recordModal.classList.add('active');
@@ -530,6 +587,10 @@ document.addEventListener('DOMContentLoaded', () => {
         formHeatCode.value = record.heatCode || '';
         formProductionQty.value = record.productionQty || 0;
         formAcceptedQty.value = record.acceptedQty || 0;
+
+        formHighHardnessQty.value = record.highHardnessQty || 0;
+        formLowHardnessQty.value = record.lowHardnessQty || 0;
+
         formReworkQty.value = record.reworkQty || 0;
         formReworkReason.value = record.reworkReason || '';
         formRejectionQty.value = record.rejectionQty || 0;
@@ -537,14 +598,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (record.stage === 'heat_treatment') {
             formHeatCodeGroup.style.display = 'flex';
+            formHighHardnessGroup.style.display = 'flex';
+            formLowHardnessGroup.style.display = 'flex';
+
+            formStdRejectionGroup.style.display = 'none';
+            formStdReworkGroup.style.display = 'none';
+            formRejectionReasonGroup.style.display = 'none';
+            formReworkReasonGroup.style.display = 'none';
+
             lblProductionQty.textContent = 'Total Checked Qty *';
-            lblRejectionQty.textContent = 'High Hardness Qty';
-            lblReworkQty.textContent = 'Low Hardness Qty';
         } else {
             formHeatCodeGroup.style.display = 'none';
+            formHighHardnessGroup.style.display = 'none';
+            formLowHardnessGroup.style.display = 'none';
+
+            formStdRejectionGroup.style.display = 'flex';
+            formStdReworkGroup.style.display = 'flex';
+            formRejectionReasonGroup.style.display = 'flex';
+            formReworkReasonGroup.style.display = 'flex';
+
             lblProductionQty.textContent = 'Production Qty *';
-            lblRejectionQty.textContent = 'Rejection Qty';
-            lblReworkQty.textContent = 'Rework Qty';
         }
 
         recordModal.classList.add('active');
@@ -557,7 +630,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (stageKey === 'heat_treatment') {
             uploadModalDesc.innerHTML = `
                 Upload an Excel spreadsheet (.xlsx, .xls) or CSV file for <strong>Heat Treatment</strong>.<br>
-                Header columns: <code>Date, Part No, Heat Code, Total Checked Qty, Accepted Qty, High Hardness, Low Hardness</code>
+                Header columns: <code>Date, Part No, Heat Code, Total Checked Qty, Accepted Qty, High Hardness, Low Hardness</code><br>
+                <small style="color: var(--accent-amber); font-weight: 600;">* Note: High Hardness & Low Hardness are both classified as Rework Qty in Heat Treatment.</small>
             `;
         } else {
             uploadModalDesc.innerHTML = `

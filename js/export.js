@@ -1,4 +1,4 @@
-// Exporter & Excel (.xlsx / .csv) Bulk Processor for Quality Inspection App (including Heat Treatment Custom Sheet)
+// Exporter & Excel (.xlsx / .csv) Bulk Processor for Quality Inspection App (Heat Treatment Dual-Rework Classification)
 
 class QualityExporter {
     static exportToExcel(records, stageName = 'All_Stages', filename = null) {
@@ -13,19 +13,17 @@ class QualityExporter {
 
         let dataRows;
         if (isHeatTreatment) {
-            // Custom Heat Treatment Excel columns
             dataRows = records.map(r => ({
                 'Entry ID': r.id || '',
                 'Date': r.date || '',
                 'Part No': r.partNo || '',
-                'Heat Code': r.heatCode || r.vendor || 'HT-01',
+                'Heat Code': r.heatCode || 'HT-01',
                 'Total Checked Qty': Number(r.productionQty) || 0,
                 'Accepted Qty': Number(r.acceptedQty) || 0,
-                'High Hardness': Number(r.highHardnessQty || r.rejectionQty) || 0,
-                'Low Hardness': Number(r.lowHardnessQty || r.reworkQty) || 0
+                'High Hardness (Rework)': Number(r.highHardnessQty) || 0,
+                'Low Hardness (Rework)': Number(r.lowHardnessQty) || 0
             }));
         } else {
-            // General 8 Inspection columns
             dataRows = records.map(r => ({
                 'Entry ID': r.id || '',
                 'Date': r.date || '',
@@ -55,7 +53,7 @@ class QualityExporter {
 
         let sampleRows;
         if (stageKey === 'heat_treatment') {
-            // Custom Heat Treatment template: Date, Part No, Heat Code, Total Checked Qty, Accepted Qty, High Hardness, Low Hardness
+            // Heat Treatment template: Date, Part No, Heat Code, Total Checked Qty, Accepted Qty, High Hardness, Low Hardness
             sampleRows = [
                 {
                     'Date': new Date().toISOString().split('T')[0],
@@ -77,7 +75,6 @@ class QualityExporter {
                 }
             ];
         } else {
-            // Standard Inspection template
             sampleRows = [
                 {
                     'Date': new Date().toISOString().split('T')[0],
@@ -129,18 +126,25 @@ class QualityExporter {
                         let stageVal = targetStageKey === 'all' ? 'inprocess' : targetStageKey;
 
                         const heatCode = getVal(['Heat Code', 'HeatCode', 'heatCode']);
-                        const isHeatSheet = heatCode !== '' || getVal(['High Hardness', 'Low Hardness']) !== '';
+                        const hasHardnessFields = getVal(['High Hardness', 'Low Hardness', 'High Hardness (Rework)', 'Low Hardness (Rework)']) !== '';
 
-                        if (isHeatSheet || stageVal === 'heat_treatment') {
+                        if (hasHardnessFields || stageVal === 'heat_treatment') {
                             stageVal = 'heat_treatment';
 
                             const checkedQty = Number(getVal(['Total Checked Qty', 'TotalCheckedQty', 'Checked Qty', 'Production Qty'])) || 0;
-                            const highHardness = Number(getVal(['High Hardness', 'HighHardness'])) || 0;
-                            const lowHardness = Number(getVal(['Low Hardness', 'LowHardness'])) || 0;
+                            const highHardness = Number(getVal(['High Hardness', 'High Hardness (Rework)', 'HighHardness'])) || 0;
+                            const lowHardness = Number(getVal(['Low Hardness', 'Low Hardness (Rework)', 'LowHardness'])) || 0;
+
+                            // Both High Hardness and Low Hardness are classified as Rework Qty
+                            const totalHtRework = highHardness + lowHardness;
+                            const reworkReasonsList = [];
+                            if (highHardness > 0) reworkReasonsList.push(`High Hardness: ${highHardness} Pcs`);
+                            if (lowHardness > 0) reworkReasonsList.push(`Low Hardness: ${lowHardness} Pcs`);
+                            const combinedReworkReason = reworkReasonsList.length > 0 ? reworkReasonsList.join(', ') : 'None';
 
                             let accQty = Number(getVal(['Accepted Qty', 'AcceptedQty']));
                             if (isNaN(accQty) || accQty === 0) {
-                                accQty = Math.max(0, checkedQty - highHardness - lowHardness);
+                                accQty = Math.max(0, checkedQty - totalHtRework);
                             }
 
                             results.push({
@@ -153,10 +157,10 @@ class QualityExporter {
                                 acceptedQty: accQty,
                                 highHardnessQty: highHardness,
                                 lowHardnessQty: lowHardness,
-                                rejectionQty: highHardness,
-                                rejectionReason: highHardness > 0 ? 'High Hardness' : 'None',
-                                reworkQty: lowHardness,
-                                reworkReason: lowHardness > 0 ? 'Low Hardness' : 'None'
+                                reworkQty: totalHtRework,
+                                reworkReason: combinedReworkReason,
+                                rejectionQty: 0,
+                                rejectionReason: 'None'
                             });
                         } else {
                             const prodQty = Number(getVal(['Production Qty', 'ProductionQty', 'Prod Qty'])) || 0;
@@ -248,8 +252,8 @@ class QualityExporter {
                 <td><b>${r.partNo}</b></td>
                 <td>${r.productionQty}</td>
                 <td><span style="color: #059669; font-weight: bold;">${r.acceptedQty}</span></td>
-                <td>${r.reworkQty} (${r.reworkReason || 'Low Hardness'})</td>
-                <td><span style="color: #dc2626; font-weight: bold;">${r.rejectionQty}</span> (${r.rejectionReason || 'High Hardness'})</td>
+                <td>${r.reworkQty} (${r.reworkReason})</td>
+                <td><span style="color: #dc2626; font-weight: bold;">${r.rejectionQty}</span> (${r.rejectionReason})</td>
             </tr>
         `).join('');
 

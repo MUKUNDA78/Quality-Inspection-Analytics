@@ -255,8 +255,8 @@
                             <th>Part Number</th>
                             <th>Production / Checked Qty</th>
                             <th>Accepted Qty</th>
-                            <th>Rework Qty (Low Hardness)</th>
-                            <th>Rejection Qty (High Hardness)</th>
+                            <th>Rework Qty & Reasons</th>
+                            <th>Rejection Qty & Reasons</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -307,24 +307,36 @@
                             <input type="number" id="formAcceptedQty" class="input-control" placeholder="Good Accepted Qty" min="0" required>
                         </div>
 
+                        <!-- High Hardness & Low Hardness Inputs -->
                         <div class="form-group" id="formHighHardnessGroup">
-                            <label id="lblRejectionQty">High Hardness Qty (Rejection)</label>
-                            <input type="number" id="formRejectionQty" class="input-control" placeholder="High Hardness Qty" min="0" value="0">
+                            <label id="lblHighHardness">High Hardness Qty (Rework)</label>
+                            <input type="number" id="formHighHardnessQty" class="input-control" placeholder="High Hardness Qty" min="0" value="0">
                         </div>
 
                         <div class="form-group" id="formLowHardnessGroup">
-                            <label id="lblReworkQty">Low Hardness Qty (Rework)</label>
-                            <input type="number" id="formReworkQty" class="input-control" placeholder="Low Hardness Qty" min="0" value="0">
+                            <label id="lblLowHardness">Low Hardness Qty (Rework)</label>
+                            <input type="number" id="formLowHardnessQty" class="input-control" placeholder="Low Hardness Qty" min="0" value="0">
+                        </div>
+
+                        <!-- Standard Inspection Inputs (Hidden in HT mode) -->
+                        <div class="form-group" id="formStdRejectionGroup">
+                            <label id="lblRejectionQty">Rejection Qty (Scrap)</label>
+                            <input type="number" id="formRejectionQty" class="input-control" placeholder="Scrap Rejection Qty" min="0" value="0">
+                        </div>
+
+                        <div class="form-group" id="formStdReworkGroup">
+                            <label id="lblReworkQty">Rework Qty</label>
+                            <input type="number" id="formReworkQty" class="input-control" placeholder="Rework Qty" min="0" value="0">
                         </div>
 
                         <div class="form-group col-span-2" id="formRejectionReasonGroup">
                             <label>Reason for Rejection</label>
-                            <input type="text" id="formRejectionReason" class="input-control" placeholder="e.g. High Hardness > 60 HRC, Quench Crack">
+                            <input type="text" id="formRejectionReason" class="input-control" placeholder="e.g. Big End Bore Undersize, Quench Crack">
                         </div>
 
                         <div class="form-group col-span-2" id="formReworkReasonGroup">
                             <label>Reason for Rework</label>
-                            <input type="text" id="formReworkReason" class="input-control" placeholder="e.g. Low Hardness < 45 HRC, Distortion">
+                            <input type="text" id="formReworkReason" class="input-control" placeholder="e.g. Face Runout / Burr">
                         </div>
 
                     </div>

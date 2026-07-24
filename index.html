@@ -98,7 +98,7 @@
             <div class="filter-group">
                 <div style="position: relative;">
                     <i class="fa-solid fa-search" style="position: absolute; left: 12px; top: 11px; color: var(--text-muted);"></i>
-                    <input type="text" id="searchInput" class="input-control" placeholder="Search Part Number, Reason, ID..." style="padding-left: 36px; width: 250px;">
+                    <input type="text" id="searchInput" class="input-control" placeholder="Search Part Number, Reason, Vendor, ID..." style="padding-left: 36px; width: 250px;">
                 </div>
 
                 <!-- Date Range Filter -->
@@ -139,7 +139,7 @@
 
             <div class="kpi-card green" id="cardAcceptedQty">
                 <div class="kpi-info">
-                    <span class="kpi-title">Accepted Qty & Yield</span>
+                    <span class="kpi-title" id="titleAcceptedQty">Accepted Qty & Yield</span>
                     <span class="kpi-value" id="kpiAcceptedQty">0</span>
                     <span class="kpi-subtext" id="kpiYieldRate">0.00% First Pass Yield</span>
                 </div>
@@ -148,7 +148,6 @@
                 </div>
             </div>
 
-            <!-- Card 3: Rejection Card (or High Hardness Rework in HT) -->
             <div class="kpi-card red" id="cardRejection">
                 <div class="kpi-info">
                     <span class="kpi-title" id="titleRejection">Rejection Qty & PPM</span>
@@ -160,7 +159,6 @@
                 </div>
             </div>
 
-            <!-- Card 4: Rework Card (or Low Hardness Rework in HT) -->
             <div class="kpi-card amber" id="cardRework">
                 <div class="kpi-info">
                     <span class="kpi-title" id="titleRework">Rework Qty & PPM</span>
@@ -172,7 +170,6 @@
                 </div>
             </div>
 
-            <!-- Card 5: Total NC PPM (or Total HT Rework PPM in HT) -->
             <div class="kpi-card purple" id="cardTotalNC">
                 <div class="kpi-info">
                     <span class="kpi-title" id="titleTotalNC">Total Non-Conformance PPM</span>
@@ -272,7 +269,7 @@
 
     </main>
 
-    <!-- Modal: Add / Edit Record -->
+    <!-- Modal: Add / Edit Record (Manual Entry with Vendor & HT Fields support) -->
     <div class="modal-backdrop" id="recordModal">
         <div class="modal-card">
             <div class="modal-header">
@@ -285,8 +282,14 @@
                     <div class="form-grid">
 
                         <div class="form-group">
-                            <label>Date *</label>
+                            <label id="lblDate">Date *</label>
                             <input type="date" id="formDate" class="input-control" required>
+                        </div>
+
+                        <!-- Vendor / Supplier Name for Vendor Rejection window -->
+                        <div class="form-group" id="formVendorGroup">
+                            <label>Vendor / Supplier Name *</label>
+                            <input type="text" id="formVendor" class="input-control" placeholder="e.g. ABC Machining India">
                         </div>
 
                         <div class="form-group">
@@ -300,12 +303,12 @@
                             <input type="text" id="formHeatCode" class="input-control" placeholder="e.g. HT-2026-A1">
                         </div>
 
-                        <div class="form-group">
+                        <div class="form-group" id="formProdQtyGroup">
                             <label id="lblProductionQty">Total Checked Qty *</label>
                             <input type="number" id="formProductionQty" class="input-control" placeholder="Total Output Checked" min="1" required>
                         </div>
 
-                        <div class="form-group">
+                        <div class="form-group" id="formAcceptedGroup">
                             <label>Accepted Qty *</label>
                             <input type="number" id="formAcceptedQty" class="input-control" placeholder="Good Accepted Qty" min="0" required>
                         </div>
@@ -321,7 +324,18 @@
                             <input type="number" id="formLowHardnessQty" class="input-control" placeholder="Low Hardness Qty" min="0" value="0">
                         </div>
 
-                        <!-- Standard Inspection Inputs (Hidden in HT mode) -->
+                        <!-- Vendor Rejection Specific Inputs: Material Defect & Process Rejection Reasons -->
+                        <div class="form-group col-span-2" id="formMatDefectGroup">
+                            <label>Reason for Material Defect</label>
+                            <input type="text" id="formMatDefectReason" class="input-control" placeholder="e.g. Casting Blowhole / Porosity, Raw Material Crack">
+                        </div>
+
+                        <div class="form-group col-span-2" id="formProcRejectionGroup">
+                            <label>Reason for Process Rejection</label>
+                            <input type="text" id="formProcRejectionReason" class="input-control" placeholder="e.g. Overmachining, Bore Out of Roundness">
+                        </div>
+
+                        <!-- Standard Inspection Inputs -->
                         <div class="form-group" id="formStdRejectionGroup">
                             <label id="lblRejectionQty">Rejection Qty (Scrap)</label>
                             <input type="number" id="formRejectionQty" class="input-control" placeholder="Scrap Rejection Qty" min="0" value="0">
@@ -354,7 +368,7 @@
 
     <!-- Modal: Upload Excel / CSV Data -->
     <div class="modal-backdrop" id="uploadModal">
-        <div class="modal-card" style="max-width: 560px;">
+        <div class="modal-card" style="max-width: 580px;">
             <div class="modal-header">
                 <h3 class="modal-title" id="uploadModalTitle">Upload Excel / CSV Sheet</h3>
                 <button class="modal-close" id="btnCloseUploadModal"><i class="fa-solid fa-times"></i></button>

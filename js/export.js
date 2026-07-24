@@ -1,4 +1,4 @@
-// Exporter & Excel (.xlsx / .csv) Bulk Processor for Quality Inspection App (Heat Treatment Dual-Rework Classification)
+// Exporter & Excel (.xlsx / .csv) Bulk Processor for Quality Inspection App (Includes Heat Treatment & Vendor Rejection Custom Sheets)
 
 class QualityExporter {
     static exportToExcel(records, stageName = 'All_Stages', filename = null) {
@@ -10,9 +10,20 @@ class QualityExporter {
         const formattedFilename = filename || `Quality_Inspection_${stageName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`;
 
         const isHeatTreatment = stageName.toLowerCase().includes('heat');
+        const isVendorRejection = stageName.toLowerCase().includes('vendor');
 
         let dataRows;
-        if (isHeatTreatment) {
+        if (isVendorRejection) {
+            dataRows = records.map(r => ({
+                'Entry ID': r.id || '',
+                'Month': r.date || '',
+                'Vendor / Supplier Name': r.vendor || 'Supplier A',
+                'Part Number': r.partNo || '',
+                'Qty': Number(r.rejectionQty || r.productionQty) || 0,
+                'Reason for Material Defect': r.materialDefectReason || r.rejectionReason || 'None',
+                'Reason for Process Rejection': r.processRejectionReason || r.reworkReason || 'None'
+            }));
+        } else if (isHeatTreatment) {
             dataRows = records.map(r => ({
                 'Entry ID': r.id || '',
                 'Date': r.date || '',
@@ -52,8 +63,27 @@ class QualityExporter {
         const filename = `${stageName.replace(/\s+/g, '_')}_Excel_Template.xlsx`;
 
         let sampleRows;
-        if (stageKey === 'heat_treatment') {
-            // Heat Treatment template: Date, Part No, Heat Code, Total Checked Qty, Accepted Qty, High Hardness, Low Hardness
+        if (stageKey === 'vendor_machining') {
+            // Vendor Rejection template: Month, Vendor Name, Part Number, Qty, Reason for Material Defect, Reason for Process Rejection
+            sampleRows = [
+                {
+                    'Month': '2026-07',
+                    'Vendor Name': 'ABC Machining Works',
+                    'Part Number': 'CR-1042',
+                    'Qty': 25,
+                    'Reason for Material Defect': 'Casting Blowhole / Porosity',
+                    'Reason for Process Rejection': 'Bore Undersize'
+                },
+                {
+                    'Month': '2026-07',
+                    'Vendor Name': 'Precision Components India',
+                    'Part Number': 'CS-5509',
+                    'Qty': 15,
+                    'Reason for Material Defect': 'Raw Material Hardness Low',
+                    'Reason for Process Rejection': 'Thread Pitch Out of Spec'
+                }
+            ];
+        } else if (stageKey === 'heat_treatment') {
             sampleRows = [
                 {
                     'Date': new Date().toISOString().split('T')[0],
@@ -63,15 +93,6 @@ class QualityExporter {
                     'Accepted Qty': 470,
                     'High Hardness': 10,
                     'Low Hardness': 20
-                },
-                {
-                    'Date': new Date().toISOString().split('T')[0],
-                    'Part No': 'CS-5509',
-                    'Heat Code': 'HT-2026-B2',
-                    'Total Checked Qty': 300,
-                    'Accepted Qty': 285,
-                    'High Hardness': 5,
-                    'Low Hardness': 10
                 }
             ];
         } else {
@@ -121,28 +142,47 @@ class QualityExporter {
                         return '';
                     };
 
-                    const partNo = getVal(['Part No', 'Part Number', 'PartNo', 'PartNumber', 'partNo']);
+                    const partNo = getVal(['Part Number', 'Part No', 'PartNumber', 'partNo']);
                     if (partNo) {
                         let stageVal = targetStageKey === 'all' ? 'inprocess' : targetStageKey;
 
-                        const heatCode = getVal(['Heat Code', 'HeatCode', 'heatCode']);
-                        const hasHardnessFields = getVal(['High Hardness', 'Low Hardness', 'High Hardness (Rework)', 'Low Hardness (Rework)']) !== '';
+                        const vendorName = getVal(['Vendor Name', 'Vendor / Supplier Name', 'Vendor', 'Supplier']);
+                        const matReason = getVal(['Reason for Material Defect', 'Material Defect Reason', 'Reason for Material Defect']);
+                        const procReason = getVal(['Reason for Process Rejection', 'Process Rejection Reason', 'Reason for Process Rejection']);
 
-                        if (hasHardnessFields || stageVal === 'heat_treatment') {
+                        if (vendorName !== '' || matReason !== '' || procReason !== '' || stageVal === 'vendor_machining') {
+                            stageVal = 'vendor_machining';
+
+                            const monthVal = getVal(['Month', 'Date', 'date']) || new Date().toISOString().split('T')[0];
+                            const rejQty = Number(getVal(['Qty', 'Rejection Qty', 'Quantity'])) || 0;
+
+                            results.push({
+                                date: String(monthVal),
+                                stage: 'vendor_machining',
+                                stageLabel: 'Vendor Rejection',
+                                partNo: String(partNo),
+                                vendor: String(vendorName || 'Supplier A'),
+                                productionQty: rejQty,
+                                acceptedQty: 0,
+                                rejectionQty: rejQty,
+                                rejectionReason: matReason || procReason || 'Vendor Defect',
+                                materialDefectReason: matReason || 'None',
+                                processRejectionReason: procReason || 'None',
+                                reworkQty: 0,
+                                reworkReason: 'None'
+                            });
+                        } else if (stageVal === 'heat_treatment' || getVal(['High Hardness', 'Low Hardness']) !== '') {
                             stageVal = 'heat_treatment';
-
-                            const checkedQty = Number(getVal(['Total Checked Qty', 'TotalCheckedQty', 'Checked Qty', 'Production Qty'])) || 0;
-                            const highHardness = Number(getVal(['High Hardness', 'High Hardness (Rework)', 'HighHardness'])) || 0;
-                            const lowHardness = Number(getVal(['Low Hardness', 'Low Hardness (Rework)', 'LowHardness'])) || 0;
-
-                            // Both High Hardness and Low Hardness are classified as Rework Qty
+                            const checkedQty = Number(getVal(['Total Checked Qty', 'Checked Qty', 'Production Qty'])) || 0;
+                            const highHardness = Number(getVal(['High Hardness', 'HighHardness'])) || 0;
+                            const lowHardness = Number(getVal(['Low Hardness', 'LowHardness'])) || 0;
                             const totalHtRework = highHardness + lowHardness;
+
                             const reworkReasonsList = [];
                             if (highHardness > 0) reworkReasonsList.push(`High Hardness: ${highHardness} Pcs`);
                             if (lowHardness > 0) reworkReasonsList.push(`Low Hardness: ${lowHardness} Pcs`);
-                            const combinedReworkReason = reworkReasonsList.length > 0 ? reworkReasonsList.join(', ') : 'None';
 
-                            let accQty = Number(getVal(['Accepted Qty', 'AcceptedQty']));
+                            let accQty = Number(getVal(['Accepted Qty']));
                             if (isNaN(accQty) || accQty === 0) {
                                 accQty = Math.max(0, checkedQty - totalHtRework);
                             }
@@ -152,22 +192,21 @@ class QualityExporter {
                                 stage: 'heat_treatment',
                                 stageLabel: 'Heat Treatment',
                                 partNo: String(partNo),
-                                heatCode: String(heatCode || 'HT-01'),
+                                heatCode: String(getVal(['Heat Code']) || 'HT-01'),
                                 productionQty: checkedQty,
                                 acceptedQty: accQty,
                                 highHardnessQty: highHardness,
                                 lowHardnessQty: lowHardness,
                                 reworkQty: totalHtRework,
-                                reworkReason: combinedReworkReason,
+                                reworkReason: reworkReasonsList.join(', ') || 'None',
                                 rejectionQty: 0,
                                 rejectionReason: 'None'
                             });
                         } else {
-                            const prodQty = Number(getVal(['Production Qty', 'ProductionQty', 'Prod Qty'])) || 0;
+                            const prodQty = Number(getVal(['Production Qty', 'ProductionQty'])) || 0;
                             const rewQty = Number(getVal(['Rework Qty', 'ReworkQty'])) || 0;
                             const rejQty = Number(getVal(['Rejection Qty', 'RejectionQty'])) || 0;
-
-                            let accQty = Number(getVal(['Accepted Qty', 'AcceptedQty']));
+                            let accQty = Number(getVal(['Accepted Qty']));
                             if (isNaN(accQty) || accQty === 0) {
                                 accQty = Math.max(0, prodQty - rewQty - rejQty);
                             }
@@ -180,9 +219,9 @@ class QualityExporter {
                                 productionQty: prodQty,
                                 acceptedQty: accQty,
                                 reworkQty: rewQty,
-                                reworkReason: getVal(['Reason for Rework', 'Rework Reason', 'reworkReason']) || 'None',
+                                reworkReason: getVal(['Reason for Rework']) || 'None',
                                 rejectionQty: rejQty,
-                                rejectionReason: getVal(['Reason for Rejection', 'Rejection Reason', 'rejectionReason']) || 'None'
+                                rejectionReason: getVal(['Reason for Rejection']) || 'None'
                             });
                         }
                     }

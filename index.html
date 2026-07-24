@@ -253,10 +253,10 @@
                         <tr>
                             <th>ID & Date</th>
                             <th>Part Number</th>
-                            <th>Production Qty</th>
+                            <th>Production / Checked Qty</th>
                             <th>Accepted Qty</th>
-                            <th>Rework Qty & Reason for Rework</th>
-                            <th>Rejection Qty & Reason for Rejection</th>
+                            <th>Rework Qty (Low Hardness)</th>
+                            <th>Rejection Qty (High Hardness)</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -269,7 +269,7 @@
 
     </main>
 
-    <!-- Modal: Add / Edit Record (Manual Entry - Exact 8 Fields) -->
+    <!-- Modal: Add / Edit Record (Manual Entry with Heat Treatment Fields support) -->
     <div class="modal-backdrop" id="recordModal">
         <div class="modal-card">
             <div class="modal-header">
@@ -291,9 +291,15 @@
                             <input type="text" id="formPartNo" class="input-control" placeholder="e.g. CR-1042" required>
                         </div>
 
+                        <!-- Heat Code field for Heat Treatment window -->
+                        <div class="form-group" id="formHeatCodeGroup">
+                            <label>Heat Code *</label>
+                            <input type="text" id="formHeatCode" class="input-control" placeholder="e.g. HT-2026-A1">
+                        </div>
+
                         <div class="form-group">
-                            <label>Production Qty *</label>
-                            <input type="number" id="formProductionQty" class="input-control" placeholder="Total Output Produced" min="1" required>
+                            <label id="lblProductionQty">Total Checked Qty *</label>
+                            <input type="number" id="formProductionQty" class="input-control" placeholder="Total Output Checked" min="1" required>
                         </div>
 
                         <div class="form-group">
@@ -301,24 +307,24 @@
                             <input type="number" id="formAcceptedQty" class="input-control" placeholder="Good Accepted Qty" min="0" required>
                         </div>
 
-                        <div class="form-group">
-                            <label>Rework Qty</label>
-                            <input type="number" id="formReworkQty" class="input-control" placeholder="Rework Qty" min="0" value="0">
+                        <div class="form-group" id="formHighHardnessGroup">
+                            <label id="lblRejectionQty">High Hardness Qty (Rejection)</label>
+                            <input type="number" id="formRejectionQty" class="input-control" placeholder="High Hardness Qty" min="0" value="0">
                         </div>
 
-                        <div class="form-group col-span-2">
-                            <label>Reason for Rework</label>
-                            <input type="text" id="formReworkReason" class="input-control" placeholder="e.g. Face Runout / Burr">
+                        <div class="form-group" id="formLowHardnessGroup">
+                            <label id="lblReworkQty">Low Hardness Qty (Rework)</label>
+                            <input type="number" id="formReworkQty" class="input-control" placeholder="Low Hardness Qty" min="0" value="0">
                         </div>
 
-                        <div class="form-group">
-                            <label>Rejection Qty</label>
-                            <input type="number" id="formRejectionQty" class="input-control" placeholder="Scrap Rejection Qty" min="0" value="0">
-                        </div>
-
-                        <div class="form-group col-span-2">
+                        <div class="form-group col-span-2" id="formRejectionReasonGroup">
                             <label>Reason for Rejection</label>
-                            <input type="text" id="formRejectionReason" class="input-control" placeholder="e.g. Big End Bore Undersize">
+                            <input type="text" id="formRejectionReason" class="input-control" placeholder="e.g. High Hardness > 60 HRC, Quench Crack">
+                        </div>
+
+                        <div class="form-group col-span-2" id="formReworkReasonGroup">
+                            <label>Reason for Rework</label>
+                            <input type="text" id="formReworkReason" class="input-control" placeholder="e.g. Low Hardness < 45 HRC, Distortion">
                         </div>
 
                     </div>
@@ -333,15 +339,14 @@
 
     <!-- Modal: Upload Excel / CSV Data -->
     <div class="modal-backdrop" id="uploadModal">
-        <div class="modal-card" style="max-width: 540px;">
+        <div class="modal-card" style="max-width: 560px;">
             <div class="modal-header">
                 <h3 class="modal-title" id="uploadModalTitle">Upload Excel / CSV Sheet</h3>
                 <button class="modal-close" id="btnCloseUploadModal"><i class="fa-solid fa-times"></i></button>
             </div>
             <div class="modal-body">
                 <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;" id="uploadModalDesc">
-                    Upload an Excel spreadsheet (.xlsx, .xls) or CSV file containing exact 8 columns:
-                    <br><code>Date, Part Number, Production Qty, Accepted Qty, Rework Qty, Reason for Rework, Rejection Qty, Reason for Rejection</code>
+                    Upload an Excel spreadsheet (.xlsx, .xls) or CSV file.
                 </p>
 
                 <div style="background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 30px; text-align: center; margin-top: 10px;">

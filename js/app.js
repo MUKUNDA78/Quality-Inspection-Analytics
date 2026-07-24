@@ -1,4 +1,4 @@
-// Main Application Controller (Top 5 Defect Parts & Stage-Aware Charts Layout)
+// Main Application Controller (Heat Treatment Custom Excel & Form Enabled)
 
 document.addEventListener('DOMContentLoaded', () => {
     let currentStage = 'all';
@@ -44,12 +44,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const formRecordId = document.getElementById('formRecordId');
     const formDate = document.getElementById('formDate');
     const formPartNo = document.getElementById('formPartNo');
+    const formHeatCode = document.getElementById('formHeatCode');
+    const formHeatCodeGroup = document.getElementById('formHeatCodeGroup');
     const formProductionQty = document.getElementById('formProductionQty');
     const formAcceptedQty = document.getElementById('formAcceptedQty');
     const formReworkQty = document.getElementById('formReworkQty');
     const formReworkReason = document.getElementById('formReworkReason');
     const formRejectionQty = document.getElementById('formRejectionQty');
     const formRejectionReason = document.getElementById('formRejectionReason');
+
+    const lblProductionQty = document.getElementById('lblProductionQty');
+    const lblRejectionQty = document.getElementById('lblRejectionQty');
+    const lblReworkQty = document.getElementById('lblReworkQty');
 
     // Upload Modal Elements
     const uploadModal = document.getElementById('uploadModal');
@@ -187,6 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
             records = records.filter(r =>
                 (r.id && r.id.toLowerCase().includes(query)) ||
                 (r.partNo && r.partNo.toLowerCase().includes(query)) ||
+                (r.heatCode && r.heatCode.toLowerCase().includes(query)) ||
                 (r.reworkReason && r.reworkReason.toLowerCase().includes(query)) ||
                 (r.rejectionReason && r.rejectionReason.toLowerCase().includes(query))
             );
@@ -239,13 +246,20 @@ document.addEventListener('DOMContentLoaded', () => {
         records.forEach(r => {
             const tr = document.createElement('tr');
 
+            const isHT = r.stage === 'heat_treatment';
+
+            const reworkLabel = isHT ? 'Low Hardness' : (r.reworkReason || 'None');
+            const rejectionLabel = isHT ? 'High Hardness' : (r.rejectionReason || 'None');
+
             const reworkInfo = Number(r.reworkQty) > 0 
-                ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.reworkReason || 'None'}</small>`
+                ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${reworkLabel}</small>`
                 : `<span style="color: var(--text-muted);">0</span>`;
 
             const rejectionInfo = Number(r.rejectionQty) > 0 
-                ? `<strong style="color: var(--accent-red);">${r.rejectionQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.rejectionReason || 'None'}</small>`
+                ? `<strong style="color: var(--accent-red);">${r.rejectionQty} Pcs</strong><br><small style="color: var(--text-secondary);">${rejectionLabel}</small>`
                 : `<span style="color: var(--text-muted);">0</span>`;
+
+            const heatCodeTag = r.heatCode ? `<br><small style="color: var(--accent-purple); font-weight: 600;">Code: ${r.heatCode}</small>` : '';
 
             tr.innerHTML = `
                 <td>
@@ -253,7 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <small style="color: var(--text-muted);">${r.date}</small>
                 </td>
                 <td>
-                    <strong style="color: var(--accent-blue); font-size: 0.95rem;">${r.partNo}</strong>
+                    <strong style="color: var(--accent-blue); font-size: 0.95rem;">${r.partNo}</strong>${heatCodeTag}
                 </td>
                 <td><strong>${r.productionQty || 0}</strong> Pcs</td>
                 <td><strong style="color: var(--accent-green);">${r.acceptedQty || 0}</strong> Pcs</td>
@@ -453,18 +467,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const isEdit = formRecordId.value !== '';
             const targetStageKey = currentStage === 'all' ? 'inprocess' : currentStage;
+            const isHT = targetStageKey === 'heat_treatment';
 
             const recordData = {
                 date: formDate.value || new Date().toISOString().split('T')[0],
                 stage: targetStageKey,
                 stageLabel: STAGES[targetStageKey] ? STAGES[targetStageKey].name : targetStageKey,
                 partNo: formPartNo.value,
+                heatCode: formHeatCode.value || 'HT-01',
                 productionQty: Number(formProductionQty.value) || 0,
                 acceptedQty: Number(formAcceptedQty.value) || 0,
                 reworkQty: Number(formReworkQty.value) || 0,
-                reworkReason: formReworkReason.value || 'None',
+                reworkReason: isHT ? 'Low Hardness' : (formReworkReason.value || 'None'),
                 rejectionQty: Number(formRejectionQty.value) || 0,
-                rejectionReason: formRejectionReason.value || 'None'
+                rejectionReason: isHT ? 'High Hardness' : (formRejectionReason.value || 'None')
             };
 
             if (isEdit) {
@@ -486,6 +502,20 @@ document.addEventListener('DOMContentLoaded', () => {
         recordForm.reset();
         formRecordId.value = '';
         formDate.value = new Date().toISOString().split('T')[0];
+
+        // Adapt form labels for Heat Treatment window
+        if (sKey === 'heat_treatment') {
+            formHeatCodeGroup.style.display = 'flex';
+            lblProductionQty.textContent = 'Total Checked Qty *';
+            lblRejectionQty.textContent = 'High Hardness Qty';
+            lblReworkQty.textContent = 'Low Hardness Qty';
+        } else {
+            formHeatCodeGroup.style.display = 'none';
+            lblProductionQty.textContent = 'Production Qty *';
+            lblRejectionQty.textContent = 'Rejection Qty';
+            lblReworkQty.textContent = 'Rework Qty';
+        }
+
         recordModal.classList.add('active');
     }
 
@@ -497,6 +527,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formRecordId.value = record.id;
         formDate.value = record.date || new Date().toISOString().split('T')[0];
         formPartNo.value = record.partNo || '';
+        formHeatCode.value = record.heatCode || '';
         formProductionQty.value = record.productionQty || 0;
         formAcceptedQty.value = record.acceptedQty || 0;
         formReworkQty.value = record.reworkQty || 0;
@@ -504,16 +535,36 @@ document.addEventListener('DOMContentLoaded', () => {
         formRejectionQty.value = record.rejectionQty || 0;
         formRejectionReason.value = record.rejectionReason || '';
 
+        if (record.stage === 'heat_treatment') {
+            formHeatCodeGroup.style.display = 'flex';
+            lblProductionQty.textContent = 'Total Checked Qty *';
+            lblRejectionQty.textContent = 'High Hardness Qty';
+            lblReworkQty.textContent = 'Low Hardness Qty';
+        } else {
+            formHeatCodeGroup.style.display = 'none';
+            lblProductionQty.textContent = 'Production Qty *';
+            lblRejectionQty.textContent = 'Rejection Qty';
+            lblReworkQty.textContent = 'Rework Qty';
+        }
+
         recordModal.classList.add('active');
     }
 
     function openUploadModalForStage(stageKey) {
         const stageName = STAGES[stageKey] ? STAGES[stageKey].name : 'Quality Window';
         uploadModalTitle.textContent = `Upload Excel / CSV Sheet for ${stageName}`;
-        uploadModalDesc.innerHTML = `
-            Upload an Excel spreadsheet (.xlsx, .xls) or CSV file for <strong>${stageName}</strong>.<br>
-            Header columns: <code>Date, Part Number, Production Qty, Accepted Qty, Rework Qty, Reason for Rework, Rejection Qty, Reason for Rejection</code>
-        `;
+
+        if (stageKey === 'heat_treatment') {
+            uploadModalDesc.innerHTML = `
+                Upload an Excel spreadsheet (.xlsx, .xls) or CSV file for <strong>Heat Treatment</strong>.<br>
+                Header columns: <code>Date, Part No, Heat Code, Total Checked Qty, Accepted Qty, High Hardness, Low Hardness</code>
+            `;
+        } else {
+            uploadModalDesc.innerHTML = `
+                Upload an Excel spreadsheet (.xlsx, .xls) or CSV file for <strong>${stageName}</strong>.<br>
+                Header columns: <code>Date, Part Number, Production Qty, Accepted Qty, Rework Qty, Reason for Rework, Rejection Qty, Reason for Rejection</code>
+            `;
+        }
         uploadModal.classList.add('active');
     }
 

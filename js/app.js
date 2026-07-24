@@ -1,4 +1,4 @@
-// Main Application Controller (Heat Treatment Dual-Rework Classification)
+// Main Application Controller (Dynamic Heat Treatment Table Columns)
 
 document.addEventListener('DOMContentLoaded', () => {
     let currentStage = 'all';
@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const typeCompareCard = document.getElementById('typeCompareCard');
     const topPartsCard = document.getElementById('topPartsCard');
 
+    const tableHeaderRow = document.getElementById('tableHeaderRow');
     const tableBody = document.getElementById('tableBody');
     const recordCountLabel = document.getElementById('recordCountLabel');
 
@@ -241,10 +242,37 @@ document.addEventListener('DOMContentLoaded', () => {
         tableBody.innerHTML = '';
         recordCountLabel.textContent = `Showing ${records.length} record${records.length !== 1 ? 's' : ''}`;
 
+        const isHTWindow = currentStage === 'heat_treatment';
+
+        // Update Table Headers dynamically based on Heat Treatment tab
+        if (isHTWindow) {
+            tableHeaderRow.innerHTML = `
+                <th>ID & Date</th>
+                <th>Part No & Heat Code</th>
+                <th>Total Checked Qty</th>
+                <th>Accepted Qty</th>
+                <th>High Hardness (Rework)</th>
+                <th>Low Hardness (Rework)</th>
+                <th>Total Rework Qty</th>
+                <th>Actions</th>
+            `;
+        } else {
+            tableHeaderRow.innerHTML = `
+                <th>ID & Date</th>
+                <th>Part Number</th>
+                <th>Production / Checked Qty</th>
+                <th>Accepted Qty</th>
+                <th>Rework Qty & Reasons</th>
+                <th>Rejection Qty & Reasons</th>
+                <th>Actions</th>
+            `;
+        }
+
         if (records.length === 0) {
+            const colSpan = isHTWindow ? 8 : 7;
             tableBody.innerHTML = `
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    <td colspan="${colSpan}" style="text-align: center; padding: 40px; color: var(--text-muted);">
                         <i class="fa-solid fa-folder-open" style="font-size: 32px; margin-bottom: 10px; display: block;"></i>
                         No inspection records found matching your date range / filter.
                     </td>
@@ -255,42 +283,87 @@ document.addEventListener('DOMContentLoaded', () => {
 
         records.forEach(r => {
             const tr = document.createElement('tr');
+            const isRecordHT = r.stage === 'heat_treatment';
 
-            const isHT = r.stage === 'heat_treatment';
+            if (isHTWindow) {
+                // Dedicated Heat Treatment table row (No Rejection column!)
+                const hhQty = Number(r.highHardnessQty) || 0;
+                const lhQty = Number(r.lowHardnessQty) || 0;
+                const totalRew = Number(r.reworkQty) || (hhQty + lhQty);
 
-            const reworkInfo = Number(r.reworkQty) > 0 
-                ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.reworkReason || 'Rework'}</small>`
-                : `<span style="color: var(--text-muted);">0</span>`;
+                const hhBadge = hhQty > 0 
+                    ? `<strong style="color: var(--accent-amber);">${hhQty} Pcs</strong>` 
+                    : `<span style="color: var(--text-muted);">0</span>`;
 
-            const rejectionInfo = Number(r.rejectionQty) > 0 
-                ? `<strong style="color: var(--accent-red);">${r.rejectionQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.rejectionReason || 'Rejection'}</small>`
-                : `<span style="color: var(--text-muted);">0</span>`;
+                const lhBadge = lhQty > 0 
+                    ? `<strong style="color: var(--accent-blue);">${lhQty} Pcs</strong>` 
+                    : `<span style="color: var(--text-muted);">0</span>`;
 
-            const heatCodeTag = r.heatCode ? `<br><small style="color: var(--accent-purple); font-weight: 600;">Code: ${r.heatCode}</small>` : '';
+                const totalRewBadge = totalRew > 0 
+                    ? `<strong style="color: #d97706; font-size: 0.95rem;">${totalRew} Pcs</strong>` 
+                    : `<span style="color: var(--text-muted);">0</span>`;
 
-            tr.innerHTML = `
-                <td>
-                    <strong style="color: #0f172a;">${r.id}</strong><br>
-                    <small style="color: var(--text-muted);">${r.date}</small>
-                </td>
-                <td>
-                    <strong style="color: var(--accent-blue); font-size: 0.95rem;">${r.partNo}</strong>${heatCodeTag}
-                </td>
-                <td><strong>${r.productionQty || 0}</strong> Pcs</td>
-                <td><strong style="color: var(--accent-green);">${r.acceptedQty || 0}</strong> Pcs</td>
-                <td>${reworkInfo}</td>
-                <td>${rejectionInfo}</td>
-                <td>
-                    <div style="display: flex; gap: 6px;">
-                        <button class="btn btn-outline edit-btn" data-id="${r.id}" style="padding: 4px 8px; font-size: 0.75rem;" title="Edit Record">
-                            <i class="fa-solid fa-pen"></i>
-                        </button>
-                        <button class="btn btn-outline delete-btn" data-id="${r.id}" style="padding: 4px 8px; font-size: 0.75rem; color: var(--accent-red);" title="Delete Record">
-                            <i class="fa-solid fa-trash"></i>
-                        </button>
-                    </div>
-                </td>
-            `;
+                tr.innerHTML = `
+                    <td>
+                        <strong style="color: #0f172a;">${r.id}</strong><br>
+                        <small style="color: var(--text-muted);">${r.date}</small>
+                    </td>
+                    <td>
+                        <strong style="color: var(--accent-blue); font-size: 0.95rem;">${r.partNo}</strong><br>
+                        <small style="color: var(--accent-purple); font-weight: 600;">Code: ${r.heatCode || 'HT-01'}</small>
+                    </td>
+                    <td><strong>${r.productionQty || 0}</strong> Pcs</td>
+                    <td><strong style="color: var(--accent-green);">${r.acceptedQty || 0}</strong> Pcs</td>
+                    <td>${hhBadge}</td>
+                    <td>${lhBadge}</td>
+                    <td>${totalRewBadge}</td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn btn-outline edit-btn" data-id="${r.id}" style="padding: 4px 8px; font-size: 0.75rem;" title="Edit Record">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button class="btn btn-outline delete-btn" data-id="${r.id}" style="padding: 4px 8px; font-size: 0.75rem; color: var(--accent-red);" title="Delete Record">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+            } else {
+                // General table row
+                const reworkInfo = Number(r.reworkQty) > 0 
+                    ? `<strong style="color: var(--accent-amber);">${r.reworkQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.reworkReason || 'Rework'}</small>`
+                    : `<span style="color: var(--text-muted);">0</span>`;
+
+                const rejectionInfo = Number(r.rejectionQty) > 0 
+                    ? `<strong style="color: var(--accent-red);">${r.rejectionQty} Pcs</strong><br><small style="color: var(--text-secondary);">${r.rejectionReason || 'Rejection'}</small>`
+                    : `<span style="color: var(--text-muted);">0</span>`;
+
+                const heatCodeTag = r.heatCode ? `<br><small style="color: var(--accent-purple); font-weight: 600;">Code: ${r.heatCode}</small>` : '';
+
+                tr.innerHTML = `
+                    <td>
+                        <strong style="color: #0f172a;">${r.id}</strong><br>
+                        <small style="color: var(--text-muted);">${r.date}</small>
+                    </td>
+                    <td>
+                        <strong style="color: var(--accent-blue); font-size: 0.95rem;">${r.partNo}</strong>${heatCodeTag}
+                    </td>
+                    <td><strong>${r.productionQty || 0}</strong> Pcs</td>
+                    <td><strong style="color: var(--accent-green);">${r.acceptedQty || 0}</strong> Pcs</td>
+                    <td>${reworkInfo}</td>
+                    <td>${rejectionInfo}</td>
+                    <td>
+                        <div style="display: flex; gap: 6px;">
+                            <button class="btn btn-outline edit-btn" data-id="${r.id}" style="padding: 4px 8px; font-size: 0.75rem;" title="Edit Record">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button class="btn btn-outline delete-btn" data-id="${r.id}" style="padding: 4px 8px; font-size: 0.75rem; color: var(--accent-red);" title="Delete Record">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+            }
 
             tableBody.appendChild(tr);
         });

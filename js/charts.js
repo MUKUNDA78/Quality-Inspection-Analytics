@@ -1,18 +1,18 @@
-// Chart initialization and update logic using Chart.js (Quantity & Reason Focused)
+// Chart initialization and update logic using Chart.js (Quantity, Reason & Top 5 Parts)
 
 class QualityChartManager {
     constructor() {
         this.paretoChart = null;
         this.stageBreakdownChart = null;
         this.typeCompareChart = null;
-        this.vendorChart = null;
+        this.topPartsChart = null;
     }
 
     renderAllCharts(records) {
         this.renderParetoChart(records);
         this.renderStageBreakdownChart(records);
         this.renderTypeCompareChart(records);
-        this.renderVendorChart(records);
+        this.renderTopPartsChart(records);
     }
 
     // 1. Pareto Chart (Top Rejection & Rework Reasons by Quantity & Cumulative %)
@@ -245,52 +245,81 @@ class QualityChartManager {
         });
     }
 
-    // 4. Machining Vendor Rejection Qty Comparison
-    renderVendorChart(records) {
-        const ctx = document.getElementById('vendorChart');
+    // 4. Top 5 Defect Part Numbers Ranking Chart
+    renderTopPartsChart(records) {
+        const ctx = document.getElementById('topPartsChart');
         if (!ctx) return;
 
-        const vendorDataMap = {};
-        records.filter(r => r.stage === 'vendor_machining').forEach(r => {
-            const vName = r.vendor || 'Unknown Vendor';
-            if (!vendorDataMap[vName]) {
-                vendorDataMap[vName] = 0;
+        const partMap = {};
+        records.forEach(r => {
+            const pNo = r.partNo ? String(r.partNo).trim() : 'Unknown Part';
+            if (!partMap[pNo]) {
+                partMap[pNo] = { rejectionQty: 0, reworkQty: 0, totalDefects: 0 };
             }
-            vendorDataMap[vName] += Number(r.rejectionQty || 0);
+            const rej = Number(r.rejectionQty) || 0;
+            const rew = Number(r.reworkQty) || 0;
+            partMap[pNo].rejectionQty += rej;
+            partMap[pNo].reworkQty += rew;
+            partMap[pNo].totalDefects += (rej + rew);
         });
 
-        const labels = Object.keys(vendorDataMap);
-        const quantities = labels.map(v => vendorDataMap[v]);
+        // Sort descending by total non-conformance quantity and take top 5
+        const sortedParts = Object.entries(partMap)
+            .map(([partNo, data]) => ({ partNo, ...data }))
+            .sort((a, b) => b.totalDefects - a.totalDefects)
+            .slice(0, 5);
 
-        if (this.vendorChart) {
-            this.vendorChart.destroy();
+        const labels = sortedParts.map(p => p.partNo);
+        const rejectionData = sortedParts.map(p => p.rejectionQty);
+        const reworkData = sortedParts.map(p => p.reworkQty);
+
+        if (this.topPartsChart) {
+            this.topPartsChart.destroy();
         }
 
-        this.vendorChart = new Chart(ctx, {
+        this.topPartsChart = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: labels.length > 0 ? labels : ['No Vendor Rejections'],
-                datasets: [{
-                    label: 'Vendor Rejection Qty (Pcs)',
-                    data: quantities.length > 0 ? quantities : [0],
-                    backgroundColor: '#7c3aed',
-                    borderRadius: 6
-                }]
+                labels: labels.length > 0 ? labels : ['No Part Data'],
+                datasets: [
+                    {
+                        label: 'Rejection Qty (Pcs)',
+                        data: rejectionData.length > 0 ? rejectionData : [0],
+                        backgroundColor: '#dc2626',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Rework Qty (Pcs)',
+                        data: reworkData.length > 0 ? reworkData : [0],
+                        backgroundColor: '#d97706',
+                        borderRadius: 4
+                    }
+                ]
             },
             options: {
                 indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                    legend: { labels: { color: '#334155', font: { family: 'Inter', weight: '600' } } }
+                    legend: { labels: { color: '#334155', font: { family: 'Inter', weight: '600' } } },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ` ${context.dataset.label}: ${context.raw} Pcs`;
+                            }
+                        }
+                    }
                 },
                 scales: {
                     x: {
+                        stacked: true,
                         ticks: { color: '#475569' },
-                        grid: { color: '#e2e8f0' }
+                        grid: { color: '#e2e8f0' },
+                        title: { display: true, text: 'Defect Qty (Pcs)', color: '#475569', font: { weight: '600' } }
                     },
                     y: {
-                        ticks: { color: '#475569', font: { family: 'Inter', size: 11, weight: '500' } },
+                        stacked: true,
+                        ticks: { color: '#0f172a', font: { family: 'Inter', size: 12, weight: '700' } },
                         grid: { display: false }
                     }
                 }

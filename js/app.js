@@ -1,4 +1,4 @@
-// Main Application Controller (PPM & % Metrics Enabled)
+// Main Application Controller (Top 5 Defect Parts & Stage-Aware Charts Layout)
 
 document.addEventListener('DOMContentLoaded', () => {
     let currentStage = 'all';
@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const paretoCard = document.getElementById('paretoCard');
     const stageBreakdownCard = document.getElementById('stageBreakdownCard');
     const typeCompareCard = document.getElementById('typeCompareCard');
+    const topPartsCard = document.getElementById('topPartsCard');
 
     const tableBody = document.getElementById('tableBody');
     const recordCountLabel = document.getElementById('recordCountLabel');
@@ -101,8 +102,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (stageBreakdownCard) stageBreakdownCard.style.display = 'flex';
             if (typeCompareCard) typeCompareCard.style.display = 'flex';
+            if (topPartsCard) {
+                topPartsCard.style.display = 'flex';
+                topPartsCard.classList.remove('col-12');
+                topPartsCard.classList.add('col-6');
+            }
             if (paretoCard) {
-                paretoCard.classList.remove('col-12');
+                paretoCard.classList.remove('col-6', 'col-12');
                 paretoCard.classList.add('col-8');
             }
         } else {
@@ -120,9 +126,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (stageBreakdownCard) stageBreakdownCard.style.display = 'none';
             if (typeCompareCard) typeCompareCard.style.display = 'none';
+            if (topPartsCard) {
+                topPartsCard.style.display = 'flex';
+                topPartsCard.classList.remove('col-12');
+                topPartsCard.classList.add('col-6');
+            }
             if (paretoCard) {
-                paretoCard.classList.remove('col-8');
-                paretoCard.classList.add('col-12');
+                paretoCard.classList.remove('col-8', 'col-12');
+                paretoCard.classList.add('col-6');
             }
         }
     }
@@ -188,12 +199,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const filteredRecords = getFilteredRecords();
         const metrics = dataStore.getSummaryMetrics(filteredRecords);
 
-        // Update Stage Window Header Subtitle with active metrics
         updateStageWindowHeader(metrics);
 
-        // Update KPIs with both % and PPM
+        // Update KPIs
         document.getElementById('kpiProductionQty').textContent = metrics.totalProductionQty.toLocaleString();
-        
         document.getElementById('kpiAcceptedQty').textContent = metrics.totalAcceptedQty.toLocaleString();
         document.getElementById('kpiYieldRate').textContent = `${metrics.firstPassYield}% First Pass Yield`;
 
